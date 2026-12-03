@@ -62,25 +62,13 @@ function computeTargetTilt(){
     return torque + Math.sin(state.wavePhase) * SWAY_AMP;
 }
 function checkLanding(crate){
-    const halfDeck = DECK_WIDTH/2;
-    const relX = crate.x - state.bargeX;
-    if (Math.abs(relX)> halfDeck + crate.w * 0.35){
-        endGame("Missed the barge! Dropped cargo into the water");
+    const spot = evaluteDropAt(crate, crate.x);
+    if (spot.outOfBounds){
+        endGame("Missed the barge! Dropped cargo into the water.");
         return;
     }
-    let supportY = 0;
-    let supportCrate = null;
-    for (const s of state.stacked){
-        if (Math.abs(relX - s.offsetX) < (crate.w + s.w) * 0.44){
-            const topOfS = s.offsetY + s.h;
-            if (topOfS > supportY){
-                supportY = topOfS;
-                supportCrate = s;
-            }
-        }
-    }
-    if (crate.id === "iron" && supportCrate && supportCrate.id === "glass"){
-        endGame("Shattered! Heavy Iron landed directly on Fragile Glass");
+    if (spot.willCrush){
+        endGame("Shattered! Heavy Iron landed directly on Fragile Glass.");
         return;
     }
     state.stacked.push({
@@ -204,6 +192,56 @@ function drawCrate(crate,cx,cy){
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(crate.label.toUpperCase(),cx,cy);
+}
+function evaluteDropAt(crate,worldX){
+    const halfDeck = DECK_WIDTH/2;
+    const relX = worldX - state.bargeX;
+    const outOfBounds = Math.abs(relX) > halfDeck + crate.w * 0.35;
+    let supportY = 0;
+    let supportCrate = null;
+    if (!outOfBounds){
+        for (const s of state.stacked){
+            if(Math.abs(relX - s.offsetX)<(crate.w + s.w)*0.44){
+                const topOfS = s.offsetY + s.h;
+                if (topOfS > supportY){
+                    supportY = topOfS;
+                    supportCrate = s;
+                }
+            }
+        }
+    }
+    const willCrush = !outOfBounds && crate.id === "iron" && supportCrate && supportCrate.id === "glass";
+    return{
+        relX,
+        supportY,
+        supportCrate,
+        outOfBounds,
+        willCrush
+    };
+}
+function drawGhostLandingBox(crate){
+    const spot = evaluteDropAt(crate, state.craneX);
+    if (spot.outOfBounds) return;
+    const gx = spot.relX;
+    const gy = -spot.supportY - crate.h /2;
+    const x = gx - crate.w /2;
+    const y = gy - crate.h/2;
+    const strokeColor = spot.willCrush ? "#ff5c5c" : "#f0b942";
+    const fillColor = spot.willCrush? "rgba(255,92,92,0.22)":"rgba(240,185,66,0.14)";
+    ctx.save();
+    ctx.fillStyle = fillColor;
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6,4]);
+    ctx.fillRect(x,y,crate.w, crate.h);
+    ctx.strokeRect(x,y,crate.w,crate.h);
+    ctx.setLineDash([]);
+    ctx.fillStyle = strokeColor;
+    ctx.font = "bold 10px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(spot.willCrush ? "CRUSH!": "DROP",gx,gy);
+    ctx.restore();
 }
 function loop(){
     update();
