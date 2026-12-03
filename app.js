@@ -1,0 +1,226 @@
+const canvas = document.getElementById("game-canvas");
+const ctx = canvas.getContext("2d");
+const resetBtn = document.getElementById("reset-btn");
+const dropBtn = document.getElementById("drop-btn");
+const stackedVal = document.getElementById("stacked-val");
+const tiltVal = document.getElementById("tilt-val");
+const nextVal = document.getElementById("next-val");
+const statusBar = document.getElementById("status-bar");
+const TARGET_CRATES = 6;
+const DECK_WIDTH = 320;
+const CRANE_SPEED = 2.5;
+const SWAY_AMP = 0.015;
+const MAX_TILT_DEG = 28;
+const GRAVITY = 0.48;
+const CRATES_TYPES = {
+    timber:{ id: "timber", label: "Timber", w: 68, h:36, weight: 1.0, color: "#c88a4b", border: "#f2ba7e"},
+    iron:{ id: "iron", label: "Iron", w: 62, h: 36, weight: 2.2, color: "#647687", border: "#9fb3c4"},
+    glass: {id: "glass", label: "Glass", w: 64, h: 34, weight: 0.6, color: "#58b7d4", border: "#b3ecff"}
+};
+const POOL = ["timber", "timber", "iron", "glass"];
+let state = {};
+function pickCrate(){
+    const id= POOL[Math.floor(Math.random() * POOL.length)];
+    return {...CRATES_TYPES[id]};
+}
+function initGame(){
+    state = {
+        craneX: canvas.width / 2,
+        craneDir: 1,
+        currentCrate: pickCrate(),
+        nextCrate: pickCrate(),
+        fallingCrate: null,
+        stacked: [],
+        bargeX: canvas.width / 2,
+        bargeY: canvas.height - 68,
+        tiltRad: 0,
+        wavePhase: 0,
+        gameOver: false
+    };
+    dropBtn.disabled = false;
+    statusBar.textContent = `Stack ${TARGET_CRATES} crates without exceeding ${MAX_TILT_DEG}° tilt.`;
+    updateHud();
+}
+function dropcrate(){
+    if (state.gameOver || state.fallingCrate) return;
+    state.fallingCrate = {
+        ...state.currentCrate,
+        x: state.craneX,
+        y: 66,
+        vy: 0
+    };
+    state.currentCrate = state.nextCrate;
+    state.nextCrate = pickCrate();
+    updateHud();
+}
+function computeTargetTilt(){
+    const halfDeck = DECK_WIDTH/2;
+    let torque =0;
+    for (const c of state.stacked){
+        torque += (c.offsetX / halfDeck) * c.weight * 0.24;
+    }
+    return torque + Math.sin(state.wavePhase) * SWAY_AMP;
+}
+function checkLanding(crate){
+    const halfDeck = DECK_WIDTH/2;
+    const relX = crate.x - state.bargeX;
+    if (Math.abs(relX)> halfDeck + crate.w * 0.35){
+        endGame("Missed the barge! Dropped cargo into the water");
+        return;
+    }
+    let supportY = 0;
+    let supportCrate = null;
+    for (const s of state.stacked){
+        if (Math.abs(relX - s.offsetX) < (crate.w + s.w) * 0.44){
+            const topOfS = s.offsetY + s.h;
+            if (topOfS > supportY){
+                supportY = topOfS;
+                supportCrate = s;
+            }
+        }
+    }
+    if (crate.id === "iron" && supportCrate && supportCrate.id === "glass"){
+        endGame("Shattered! Heavy Iron landed directly on Fragile Glass");
+        return;
+    }
+    state.stacked.push({
+        ...crate,
+        offsetX: relX,
+        offsetY: supportY
+    });
+    const targetTilt = computeTargetTilt();
+    if (Math.abs(targetTilt)*(180/Math.PI)>=MAX_TILT_DEG){
+        state.tiltRad = targetTilt;
+        endGame(`Capsized! Barge tilt reached ${MAX_TILT_DEG}°.`);
+        return;
+    }
+    if (state.stacked.length >= TARGET_CRATES){
+        endGame(`Shipped! Safely stacked all ${TARGET_CRATES} crates.`);
+        return;
+    }
+    statusBar.textContent = `Landed ${crate.label} (${state.stacked.length}/${TARGET_CRATES}).`;
+    updateHud();
+}
+function endGame(message){
+    state.gameOver = true;
+    dropBtn.disabled = true;
+    statusBar.textContent = message;
+    updateHud();
+}
+function updateHud(){
+    const deg = Math.abs(state.tiltRad * (180 /Math.PI)).toFixed(1);
+    stackedVal.textContent = `${state.stacked.length}/${TARGET_CRATES}`;
+    tiltVal.textContent = `${deg}°/${MAX_TILT_DEG}°`;
+    nextVal.textContent = state.nextCrate ? state.nextCrate.label: "-";
+}
+function update(){
+    state.wavePhase += 0.03;
+    if (!state.gameOver){
+        const margin = 120;
+        state.craneX += state.craneDir * CRANE_SPEED;
+        if (state.craneX > canvas.width - margin){
+            state.craneX = canvas.width - margin;
+            state.craneDir = -1;
+        } else if (state.craneX < margin){
+            state.craneX = margin;
+            state.craneDir = 1;
+        }
+        const targetTilt = computeTargetTilt();
+        state.tiltRad += (targetTilt - state.tiltRad) * 0.1;
+        if (Math.abs(state.tiltRad) *(180/Math.PI)>= MAX_TILT_DEG){
+            endGame(`Capsized! River swell pushed tilt past ${MAX_TILT_DEG}°.`);
+        }
+        if (state.fallingCrate){
+            const fc= state.fallingCrate;
+            fc.vy += GRAVITY;
+            fc.y += fc.vy;
+            const relX = fc.x - state.bargeX;
+            let topOffset = 0;
+            for (const s of state.stacked){
+                if (Math.abs(relX - s.offsetX)< (fc.w + s.w)* 0.44){
+                    topOffset = Math.max(topOffset, s.offsetY + s.h);
+                }
+            }
+            const deskSurfaceY = state.bargeY + Math.sin(state.tiltRad) * relX - topOffset;
+            if (fc.y + fc.h / 2>=deskSurfaceY){
+                state.fallingCrate = null;
+                checkLanding(fc);
+            }
+        }
+    }
+    updateHud();
+}
+function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.strokestyle = "#324a5e";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(80,26);
+    ctx.lineTo(canvas.width - 80,26);
+    ctx.stroke();
+    if (!state.gameOver && !state.fallingCrate){
+        ctx.strokestyle = "rgba(240,185,66,0.25)";
+        ctx,setLineDash([5,5]);
+        ctx.beginPath();
+        ctx.moveTo(state.craneX,66);
+        ctx.lineTo(state.craneX, state.bargeY);
+        ctx.stroke();
+        ctx,setLineDash([]);
+        drawCrate(state.currentCrate, state.craneX,50);
+    }
+    ctx.save();
+    ctx.translate(state.bargeX, state.bargeY);
+    ctx.rotate(state.tiltRad);
+    const hw = DECK_WIDTH/2;
+    ctx.fillStyle = "#3b2c20";
+    ctx.strokestyle = "#8c6b4f";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-hw -16,0);
+    ctx.lineTo(hw + 16,0);
+    ctx.lineTo(hw - 10, 26);
+    ctx.lineTo(-hw + 10,26);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    for (const c of state.stacked){
+        drawCrate(c,c.offsetX, -c.offsetY - c.h /2);
+    }
+    ctx.restore();
+    if (state.fallingCrate){
+        drawCrate(state.fallingCrate, state.fallingCrate.x, state.fallingCrate.y);
+    }
+    ctx.fillStyle = "rgba(42,118,168,0.35)";
+    ctx.fillRect(0,state.bargeY + 14, canvas.width, canvas.height - (state.bargeY + 14));
+}
+function drawCrate(){
+    ctx.fillStyle = crate.color;
+    ctx.strokestyle = crate.border;
+    ctx.lineWidth = 2;
+    ctx.fillRect(cx-crate.w / 2, cy-crate.h/2, crate.w, crate.h);
+    ctx.strokeRect(cx-crate.w / 2, cy-crate.h/2, crate.w,crate.h);
+    ctx.fillStyle="#0e161d";
+    ctx.font="bold 11px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(crate.label.toUpperCase(),cx,cy);
+}
+function loop(){
+    update();
+    draw();
+    requestAnimationFrame();
+}
+canvas.addEventListener("click",dropcrate);
+dropBtn.addEventListener("click", dropcrate);
+resetBtn.addEventListener("click", initGame);
+document.addEventListener("keydown",(e)=>{
+    if (e.repeat) return;
+    if (e.code === "Space"){
+        e.preventDefault();
+        dropcrate();
+    } else if (e.key.toLowerCase()==="r"){
+        initGame();
+    }
+});
+initGame();
+loop();

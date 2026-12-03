@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stack and Ship</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>Stack and Ship</h1>
+        <button id="reset-btn" type="button">RESET[R]</button>
+    </header>
+    <main>
+        <section class="play-panel">
+            <div class="hud-bar">
+                <div class="hud-item">STACKED: <strong id="stacked-val">0 / 6</strong></div>
+                <div class="hud-item">TILT: <strong id="tilt-wall">0.0° / 28°</strong></div>
+                <div class="hud-item">NEXT: <strong id="next-val">Timber</strong></div>
+            </div>
+            <canvas id="game-canvas" width="760" height="460"></canvas>
+            <div id="status-bar" class="status-bar">
+                Press SPACE or click to drop a crate onto the barge.
+            </div>
+        </section>
+        <aside class="sidebar">
+            <h2>Cargo Rules</h2>
+            <ul class="manifest-list">
+                <li><strong>Timber:</strong> Balanced weight, steady base</li>
+                <li><strong>Iron:</strong> Heavy weight: crushes Glass underneath</li>
+                <li><strong>Glass:</strong> Light weight: breaks if Iron lands on top</li>
+            </ul>
+            <button id="drop-btn" class="primary-btn" type="button">DROP CRATE [SPACE]</button>
+        </aside>
+    </main>
+    <script src="app.js"></script>
+</body>
+</html>
