@@ -73,8 +73,8 @@ function checkLanding(crate){
     }
     state.stacked.push({
         ...crate,
-        offsetX: relX,
-        offsetY: supportY
+        offsetX: spot.relX,
+        offsetY: spot.supportY
     });
     const targetTilt = computeTargetTilt();
     if (Math.abs(targetTilt)*(180/Math.PI)>=MAX_TILT_DEG){
@@ -146,14 +146,15 @@ function draw(){
     ctx.moveTo(80,26);
     ctx.lineTo(canvas.width - 80,26);
     ctx.stroke();
+    const previewSpot = !state.gameOver && !state.fallingCrate ? evaluteDropAt(state.currentCrate,state.craneX) : null;
     if (!state.gameOver && !state.fallingCrate){
-        ctx.strokeStyle = "rgba(240,185,66,0.25)";
-        ctx,setLineDash([5,5]);
+        ctx.strokeStyle = previewSpot && previewSpot.willCrush ? "rgba(255,92,92,0.55)" : "rgba(240,185,66,0.25)";
+        ctx.setLineDash([5,5]);
         ctx.beginPath();
         ctx.moveTo(state.craneX,66);
         ctx.lineTo(state.craneX, state.bargeY);
         ctx.stroke();
-        ctx,setLineDash([]);
+        ctx.setLineDash([]);
         drawCrate(state.currentCrate, state.craneX,50);
     }
     ctx.save();
@@ -173,6 +174,9 @@ function draw(){
     ctx.stroke();
     for (const c of state.stacked){
         drawCrate(c,c.offsetX, -c.offsetY - c.h /2);
+    }
+    if (state.gameOver && !state.fallingCrate){
+        drawGhostLandingBox(state.currentCrate);
     }
     ctx.restore();
     if (state.fallingCrate){
@@ -248,14 +252,14 @@ function loop(){
     draw();
     requestAnimationFrame(loop);
 }
-canvas.addEventListener("click",dropcrate);
-dropBtn.addEventListener("click", dropcrate);
+canvas.addEventListener("click",dropCrate);
+dropBtn.addEventListener("click", dropCrate);
 resetBtn.addEventListener("click", initGame);
 document.addEventListener("keydown",(e)=>{
     if (e.repeat) return;
     if (e.code === "Space"){
         e.preventDefault();
-        dropcrate();
+        dropCrate();
     } else if (e.key.toLowerCase()==="r"){
         initGame();
     }
