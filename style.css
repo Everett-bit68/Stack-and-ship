@@ -5,7 +5,7 @@ body{
     background: #0e161d; color: #eaf2f8; font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; min-height: 100vh;
 }
 header{
-    display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem; background: #15212b; margin-bottom: 1px solid #283c4d;
+    display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem; background: #15212b; border-bottom: 1px solid #283c4d;
 }
 header h1{
     font-size: 1.25rem; letter-spacing: 0.05em; text-transform: uppercase; color: #f0b942;
