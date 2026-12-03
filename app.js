@@ -8,7 +8,7 @@ const nextVal = document.getElementById("next-val");
 const statusBar = document.getElementById("status-bar");
 const TARGET_CRATES = 6;
 const DECK_WIDTH = 320;
-const CRANE_SPEED = 2.5;
+const CRANE_SPEED = 1.5;
 const SWAY_AMP = 0.015;
 const MAX_TILT_DEG = 28;
 const GRAVITY = 0.48;
@@ -175,7 +175,7 @@ function draw(){
     for (const c of state.stacked){
         drawCrate(c,c.offsetX, -c.offsetY - c.h /2);
     }
-    if (state.gameOver && !state.fallingCrate){
+    if (!state.gameOver && !state.fallingCrate){
         drawGhostLandingBox(state.currentCrate);
     }
     ctx.restore();
