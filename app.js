@@ -12,6 +12,7 @@ const CRANE_SPEED = 1.5;
 const SWAY_AMP = 0.015;
 const MAX_TILT_DEG = 28;
 const GRAVITY = 0.48;
+const tiltBar = document.getElementById("tilt-bar");
 const CRATE_TYPES = {
     timber:{ id: "timber", label: "Timber", w: 68, h:36, weight: 1.0, color: "#c88a4b", border: "#f2ba7e"},
     iron:{ id: "iron", label: "Iron", w: 62, h: 36, weight: 2.2, color: "#647687", border: "#9fb3c4"},
@@ -96,10 +97,21 @@ function endGame(message){
     updateHud();
 }
 function updateHud(){
-    const deg = Math.abs(state.tiltRad * (180 /Math.PI)).toFixed(1);
-    stackedVal.textContent = `${state.stacked.length}/${TARGET_CRATES}`;
-    tiltVal.textContent = `${deg}°/${MAX_TILT_DEG}°`;
-    nextVal.textContent = state.nextCrate ? state.nextCrate.label: "-";
+    const signedDeg = state.tiltRad * (180/Math.PI);
+    const absDeg = Math.abs(signedDeg);
+    const ratio = Math.min(absDeg/MAX_TILT_DEG,1);
+    tiltVal.textContent = `${absDeg.toFixed(1)}°/${MAX_TILT_DEG}°`;
+    if (tiltBar){
+        const halfWidthPct = ratio*50;
+        tiltBar.style.width = `${halfWidthPct}%`;
+        tiltBar.style.left = signedDeg >=0?"50%": `${50 - halfWidthPct}%`;
+        tiltBar.classList.remove("warn","danger");
+        if (ratio >=0.78){
+            tiltBar.classList.add("danger");
+        } else if (ratio>=0.5){
+            tiltBar.classList.add("warn");
+        }
+    }
 }
 function update(){
     state.wavePhase += 0.03;

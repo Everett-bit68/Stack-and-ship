@@ -15,7 +15,16 @@
         <section class="play-panel">
             <div class="hud-bar">
                 <div class="hud-item">STACKED: <strong id="stacked-val">0 / 6</strong></div>
-                <div class="hud-item">TILT: <strong id="tilt-val">0.0° / 28°</strong></div>
+                <div class="hud-item">
+                    <div class="hud-row">
+                        <span>TILT:</span>
+                        <strong id="tilt-val">0.0° / 28°</strong>
+                    </div>
+                    <div class="tilt-track" aria-hidden="true">
+                        <div class="tilt-center"></div>
+                        <div id="tilt-bar" class="tilt-bar"></div>
+                    </div>
+                </div>
                 <div class="hud-item">NEXT: <strong id="next-val">Timber</strong></div>
             </div>
             <canvas id="game-canvas" width="760" height="460"></canvas>
