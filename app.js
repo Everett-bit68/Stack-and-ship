@@ -36,7 +36,9 @@ function initGame(){
         bargeY: canvas.height - 68,
         tiltRad: 0,
         wavePhase: 0,
-        gameOver: false
+        gameOver: false,
+        shakeMag: 0,
+        shakeTimer:0
     };
     dropBtn.disabled = false;
     statusBar.textContent = `Stack ${TARGET_CRATES} crates without exceeding ${MAX_TILT_DEG}° tilt.`;
@@ -65,10 +67,12 @@ function computeTargetTilt(){
 function checkLanding(crate){
     const spot = evaluteDropAt(crate, crate.x);
     if (spot.outOfBounds){
+        triggerShake(7,16);
         endGame("Missed the barge! Dropped cargo into the water.");
         return;
     }
     if (spot.willCrush){
+        triggerShake(10,22);
         endGame("Shattered! Heavy Iron landed directly on Fragile Glass.");
         return;
     }
@@ -77,9 +81,11 @@ function checkLanding(crate){
         offsetX: spot.relX,
         offsetY: spot.supportY
     });
+    triggerShake(crate.id === "iron" ? 5.5 : 2.5, crate.id === "iron" ? 12:8);
     const targetTilt = computeTargetTilt();
     if (Math.abs(targetTilt)*(180/Math.PI)>=MAX_TILT_DEG){
         state.tiltRad = targetTilt;
+        triggerShake(11,24);
         endGame(`Capsized! Barge tilt reached ${MAX_TILT_DEG}°.`);
         return;
     }
@@ -117,6 +123,14 @@ function updateHud(){
 }
 function update(){
     state.wavePhase += 0.03;
+    if (state.shakeTimer >0){
+        state.shakeTimer -=1;
+        state.shakeMag *=0.86;
+        if (state.shakeTimer <=0|| state.shakeMag < 0.15){
+            state.shakeTimer = 0;
+            state.shakeMag = 0;
+        }
+    }
     if (!state.gameOver){
         const margin = 120;
         state.craneX += state.craneDir * CRANE_SPEED;
@@ -130,6 +144,7 @@ function update(){
         const targetTilt = computeTargetTilt();
         state.tiltRad += (targetTilt - state.tiltRad) * 0.1;
         if (Math.abs(state.tiltRad) *(180/Math.PI)>= MAX_TILT_DEG){
+            triggerShake(11,24);
             endGame(`Capsized! River swell pushed tilt past ${MAX_TILT_DEG}°.`);
         }
         if (state.fallingCrate){
@@ -154,6 +169,12 @@ function update(){
 }
 function draw(){
     ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.save();
+    if (state.shakeMag > 0 && state.shakeTimer >0){
+        const dx= (Math.random()*2-1)* state.shakeMag;
+        const dy=(Math.random()*2-1)* state.shakeMag;
+        ctx.translate(dx,dy);
+    }
     ctx.strokeStyle = "#324a5e";
     ctx.lineWidth = 4;
     ctx.beginPath();
@@ -198,6 +219,7 @@ function draw(){
     }
     ctx.fillStyle = "rgba(42,118,168,0.35)";
     ctx.fillRect(0,state.bargeY + 14, canvas.width, canvas.height - (state.bargeY + 14));
+    ctx.restore();
 }
 function drawCrate(crate,cx,cy){
     ctx.fillStyle = crate.color;
@@ -278,5 +300,9 @@ document.addEventListener("keydown",(e)=>{
         initGame();
     }
 });
+function triggerShake(mag,frames=12){
+    state.shakeMag = Math.max(state.shakeMag,mag);
+    state.shakeTimer = Math.max(state.shakeTimer,frames);
+}
 initGame();
 loop();
