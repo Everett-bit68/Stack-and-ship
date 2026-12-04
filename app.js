@@ -217,9 +217,29 @@ function draw(){
     if (state.fallingCrate){
         drawCrate(state.fallingCrate, state.fallingCrate.x, state.fallingCrate.y);
     }
+    const waterBaseY = state.bargeY + 14;
+    ctx.save();
     ctx.fillStyle = "rgba(42,118,168,0.35)";
-    ctx.fillRect(0,state.bargeY + 14, canvas.width, canvas.height - (state.bargeY + 14));
+    ctx.beginPath();
+    ctx.moveTo(0,canvas.height);
+    for (let wx = 0; wx<=canvas.width; wx+=16){
+        const wy = waterBaseY + Math.sin(state.wavePhase + wx * 0.025) * 3.5;
+        ctx.lineTo(wx,wy);
+    }
+    ctx.lineTo(canvas.width, canvas.height);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "rgba(130,205,245,0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let wx = 0; wx<= canvas.width; wx += 16){
+        const wy = waterBaseY + Math.sin(state.wavePhase + wx * 0.025) * 3.5;
+        if (wx===0) ctx.moveTo(wx,wy);
+        else ctx.lineTo(wx,wy);
+    }
+    ctx.stroke();
     ctx.restore();
+    drawSwellIndicator();
 }
 function drawCrate(crate,cx,cy){
     ctx.fillStyle = crate.color;
@@ -281,6 +301,36 @@ function drawGhostLandingBox(crate){
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(spot.willCrush ? "CRUSH!": "DROP",gx,gy);
+    ctx.restore();
+}
+function drawSwellIndicator(){
+    const swellNorm = Math.sin(state.wavePhase);
+    const boxX= 18;
+    const boxY = 44;
+    const boxW = 112;
+    const boxH = 34;
+    const centerX = boxX + boxW /2;
+    const barY = boxY + 22;
+    const maxhalfW = 42;
+    ctx.save();
+    ctx.fillStyle = "rgba(16,25,32,0.78)";
+    ctx.strokeStyle = "#293c4d";
+    ctx.lineWidth = 1;
+    ctx.fillRect(boxX,boxY,boxW,boxH);
+    ctx.strokeRect(boxX,boxY,boxW,boxH);
+    const dirlabel = Math.abs(swellNorm) < 0.12 ? "CALM" : (swellNorm > 0 ? "RIGHT ▶" : "◀ LEFT");
+    ctx.fillStyle= "#9fb3c4";
+    ctx.font = "bold 9px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`SWELL: ${dirlabel}`, centerX, boxY + 10);
+    ctx.fillStyle = "#0e161d";
+    ctx.fillRect(centerX-maxhalfW, barY - 3, maxhalfW * 2,6);
+    const fillW = Math.abs(swellNorm) * maxhalfW;
+    ctx.fillStyle = Math.abs(swellNorm) > 0.75 ? "#f0b942" : "#58b7d4";
+    ctx.fillRect(swellNorm >= 0? centerX : centerX - fillW, barY - 3, fillW,6);
+    ctx.fillStyle = "#eaf2f8";
+    ctx.fillRect(centerX - 1, barY - 5,2,10);
     ctx.restore();
 }
 function loop(){
