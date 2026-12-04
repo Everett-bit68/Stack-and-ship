@@ -100,7 +100,9 @@ function updateHud(){
     const signedDeg = state.tiltRad * (180/Math.PI);
     const absDeg = Math.abs(signedDeg);
     const ratio = Math.min(absDeg/MAX_TILT_DEG,1);
+    stackedVal.textContent = `${state.stacked.length}/${TARGET_CRATES}`;
     tiltVal.textContent = `${absDeg.toFixed(1)}°/${MAX_TILT_DEG}°`;
+    nextVal.textContent = state.nextCrate ? state.nextCrate.label:"-";
     if (tiltBar){
         const halfWidthPct = ratio*50;
         tiltBar.style.width = `${halfWidthPct}%`;
