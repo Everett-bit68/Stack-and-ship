@@ -173,9 +173,9 @@ function update(){
     }
     if (!state.gameOver){
         const margin = 120;
-        state.craneX += state.craneDir * CRANE_SPEED;
+        state.craneX += state.craneDir * getCraneSpeed();
         if (state.craneX > canvas.width - margin){
-            state.craneX += state.craneDir * getCraneSpeed();
+            state.craneX = canvas.width - margin;
             state.craneDir = -1;
         } else if (state.craneX < margin){
             state.craneX = margin;
