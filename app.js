@@ -91,8 +91,9 @@ function checkLanding(crate){
     playSfx(crate.id);
     const targetTilt = computeTargetTilt();
     if (Math.abs(targetTilt)*(180/Math.PI)>=MAX_TILT_DEG){
+        const maxRad = MAX_TILT_DEG * (Math.PI/180);
+        state.tiltRad = Math.sign(targetTilt) * maxRad;
         playSfx("capsize");
-        state.tiltRad = targetTilt;
         triggerShake(11,24);
         endGame(`Capsized! Barge tilt reached ${MAX_TILT_DEG}°.`);
         return;
@@ -352,6 +353,8 @@ function drawTiltDangerCue(){
     const absDeg = Math.abs(state.tiltRad * (180/Math.PI));
     const ratio = absDeg / MAX_TILT_DEG;
     if (ratio < 0.78) return;
+    const urgency = Math.max(0,(ratio - 0.78)/0.22);
+    const pulseSpeed = 4.5 + urgency * 6.5;
     const pulse = 0.5 + 0.5 * Math.sin(state.wavePhase * 4.5);
     const hw = DECK_WIDTH/2;
     ctx.save();
