@@ -154,13 +154,13 @@ function update(){
         const targetTilt = computeTargetTilt();
         state.tiltRad += (targetTilt - state.tiltRad) * 0.1;
         const maxRad = MAX_TILT_DEG * (Math.PI/180);
-        if (Math.abs(state.tiltRad)>maxRad){
-            state.tiltRad = Math.sign(state.tiltRad) * maxRad;
-        }
-        if (Math.abs(state.tiltRad) *(180/Math.PI)>= MAX_TILT_DEG){
+        if (Math.abs(state.tiltRad) *(180/Math.PI)>= MAX_TILT_DEG && Math.abs(state.tiltRad)>= maxRad * 0.99){
+            state.tiltRad = Math.sign(targetTilt) * maxRad;
             playSfx("capsize");
             triggerShake(11,24);
             endGame(`Capsized! River swell pushed tilt past ${MAX_TILT_DEG}°.`);
+        } else if (Math.abs(state.tiltRad) > maxRad){
+            state.tiltRad = Math.sign(state.tiltRad) * maxRad;
         }
         if (state.fallingCrate){
             const fc= state.fallingCrate;
@@ -355,7 +355,7 @@ function drawTiltDangerCue(){
     if (ratio < 0.78) return;
     const urgency = Math.max(0,(ratio - 0.78)/0.22);
     const pulseSpeed = 4.5 + urgency * 6.5;
-    const pulse = 0.5 + 0.5 * Math.sin(state.wavePhase * 4.5);
+    const pulse = 0.5 + 0.5 * Math.sin(state.wavePhase * pulseSpeed);
     const hw = DECK_WIDTH/2;
     ctx.save();
     ctx.strokeStyle = `rgba(255,92,92,${(0.35+pulse*0.55).toFixed(2)})`;
