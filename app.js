@@ -15,14 +15,16 @@ const GRAVITY = 0.48;
 const tiltBar = document.getElementById("tilt-bar");
 const soundBtn = document.getElementById("sound-btn");
 const stageVal = document.getElementById("stage-val");
-const MAX_STAGE = 2;
+const MAX_STAGE = 3;
 function getCraneSpeed(){
     const stage = state.stage || 1;
     return CRANE_SPEED + (stage - 1) * 0.45;
 }
 function getSwapAmp(){
     const stage = state.stage || 1;
-    return stage >=2 ? SWAY_AMP * 1.75 : SWAY_AMP;
+    if (stage >= 3) return SWAY_AMP * 2.4;
+    if (stage === 2) return SWAY_AMP * 1.75;
+    return SWAY_AMP;
 }
 let audioCtx = null;
 let soundEnabled = localStorage.getItem("stackshipSound") !== "off";
@@ -69,7 +71,11 @@ function startNextStage(){
     state.tiltRad = 0;
     state.gameOver = false;
     dropBtn.disabled = false;
-    statusBar.textContent = `Stage 2! Choppy Swell & faster crane-stack ${TARGET_CRATES} crates!`;
+    if (state.stage >=3){
+        statusBar.textContent = `Stage 3 (final)! Storm swell & rapid crane-stack ${TARGET_CRATES} crates!`;
+    } else {
+        statusBar.textContent = `Stage 2! Choppy Swell & faster crane-stack ${TARGET_CRATES} crates!`;
+    }
     updateHud();
 }
 function dropCrate(){
@@ -129,7 +135,7 @@ function checkLanding(crate){
             startNextStage();
             return;
         }
-        endGame(`Shipped! Safely stacked all ${TARGET_CRATES} crates.`);
+        endGame(`Shipped! Cleared all ${MAX_STAGE} stages with ${TARGET_CRATES} crates per load.`);
         return;
     }
     statusBar.textContent = `Landed ${crate.label} (${state.stacked.length}/${TARGET_CRATES}).`;
