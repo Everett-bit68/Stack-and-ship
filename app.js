@@ -401,7 +401,7 @@ function playTone(freq,endFreq, duration, type="sine",gainVal = 0.14, delay =0){
         osc.frequency.exponentialRampToValueAtTime(Math.max(20,endFreq),t0 + duration);
     }
     gain.gain.setValueAtTime(0.0001,t0);
-    gain.gain.lienearRampToValueAtTime(gainVal, t0 + 0.01);
+    gain.gain.linearRampToValueAtTime(gainVal, t0 + 0.01);
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
     osc.connect(gain);
     gain.connect(ac.destination);
