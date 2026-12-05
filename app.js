@@ -152,6 +152,10 @@ function update(){
         }
         const targetTilt = computeTargetTilt();
         state.tiltRad += (targetTilt - state.tiltRad) * 0.1;
+        const maxRad = MAX_TILT_DEG * (Math.PI/180);
+        if (Math.abs(state.tiltRad)>maxRad){
+            state.tiltRad = Math.sign(state.tiltRad) * maxRad;
+        }
         if (Math.abs(state.tiltRad) *(180/Math.PI)>= MAX_TILT_DEG){
             playSfx("capsize");
             triggerShake(11,24);
@@ -236,6 +240,7 @@ function draw(){
     if (!state.gameOver && !state.fallingCrate && previewSpot && previewSpot.outOfBounds){
         drawEdgeMissCue(previewSpot);
     }
+    drawTiltDangerCue();
     ctx.restore();
     if (state.fallingCrate){
         drawCrate(state.fallingCrate, state.fallingCrate.x, state.fallingCrate.y);
@@ -263,7 +268,6 @@ function draw(){
     ctx.stroke();
     ctx.restore();
     drawSwellIndicator();
-    drawTiltDangerCue();
 }
 function drawCrate(crate,cx,cy){
     ctx.fillStyle = crate.color;
