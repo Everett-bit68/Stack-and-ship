@@ -183,6 +183,7 @@ function draw(){
     ctx.stroke();
     const previewSpot = !state.gameOver && !state.fallingCrate ? evaluteDropAt(state.currentCrate,state.craneX) : null;
     if (!state.gameOver && !state.fallingCrate){
+        const isDangerLine = previewSpot && (previewSpot.willCrush || previewSpot.outOfBounds);
         ctx.strokeStyle = previewSpot && previewSpot.willCrush ? "rgba(255,92,92,0.55)" : "rgba(240,185,66,0.25)";
         ctx.setLineDash([5,5]);
         ctx.beginPath();
@@ -191,6 +192,15 @@ function draw(){
         ctx.stroke();
         ctx.setLineDash([]);
         drawCrate(state.currentCrate, state.craneX,50);
+        if (previewSpot && previewSpot.outOfBounds){
+            ctx.save();
+            ctx.fillStyle = "#ff5c5c";
+            ctx.font = "bold 10px sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("MISS", state.craneX, 80);
+            ctx.restore();
+        }
     }
     ctx.save();
     ctx.translate(state.bargeX, state.bargeY);
@@ -212,6 +222,9 @@ function draw(){
     }
     if (!state.gameOver && !state.fallingCrate){
         drawGhostLandingBox(state.currentCrate);
+    }
+    if (!state.gameOver && !state.fallingCrate && previewSpot && previewSpot.outOfBounds){
+        drawEdgeMissCue(previewSpot);
     }
     ctx.restore();
     if (state.fallingCrate){
