@@ -263,6 +263,7 @@ function draw(){
     ctx.stroke();
     ctx.restore();
     drawSwellIndicator();
+    drawTiltDangerCue();
 }
 function drawCrate(crate,cx,cy){
     ctx.fillStyle = crate.color;
@@ -341,6 +342,24 @@ function drawEdgeMissCue(spot){
     ctx.beginPath();
     ctx.arc(edgeX,0,10,0,Math.PI*2);
     ctx.fill();
+    ctx.restore();
+}
+function drawTiltDangerCue(){
+    const absDeg = Math.abs(state.tiltRad * (180/Math.PI));
+    const ratio = absDeg / MAX_TILT_DEG;
+    if (ratio < 0.78) return;
+    const pulse = 0.5 + 0.5 * Math.sin(state.wavePhase * 4.5);
+    const hw = DECK_WIDTH/2;
+    ctx.save();
+    ctx.strokeStyle = `rgba(255,92,92,${(0.35+pulse*0.55).toFixed(2)})`;
+    ctx.lineWidth = 2.5 + pulse * 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-hw - 20,-4);
+    ctx.lineTo(hw + 20, -4);
+    ctx.lineTo(hw + 12, 29);
+    ctx.lineTo(-hw - 12,29);
+    ctx.closePath();
+    ctx.stroke();
     ctx.restore();
 }
 function drawSwellIndicator(){
