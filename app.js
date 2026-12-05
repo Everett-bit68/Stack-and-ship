@@ -14,6 +14,16 @@ const MAX_TILT_DEG = 28;
 const GRAVITY = 0.48;
 const tiltBar = document.getElementById("tilt-bar");
 const soundBtn = document.getElementById("sound-btn");
+const stageVal = document.getElementById("stage-val");
+const MAX_STAGE = 2;
+function getCraneSpeed(){
+    const stage = state.stage || 1;
+    return CRANE_SPEED + (stage - 1) * 0.45;
+}
+function getSwapAmp(){
+    const stage = state.stage || 1;
+    return stage >=2 ? SWAY_AMP * 1.75 : SWAY_AMP;
+}
 let audioCtx = null;
 let soundEnabled = localStorage.getItem("stackshipSound") !== "off";
 const CRATE_TYPES = {
@@ -29,6 +39,7 @@ function pickCrate(){
 }
 function initGame(){
     state = {
+        stage :1,
         craneX: canvas.width / 2,
         craneDir: 1,
         currentCrate: pickCrate(),
@@ -45,6 +56,20 @@ function initGame(){
     };
     dropBtn.disabled = false;
     statusBar.textContent = `Stack ${TARGET_CRATES} crates without exceeding ${MAX_TILT_DEG}° tilt.`;
+    updateHud();
+}
+function startNextStage(){
+    state.stage = (state.stage || 1) + 1;
+    state.craneX = canvas.width / 2;
+    state.craneDir = 1;
+    state.currentCrate = pickCrate();
+    state.nextCrate = pickCrate();
+    state.fallingCrate = null;
+    state.stacked = [];
+    state.tiltRad = 0;
+    state.gameOver = false;
+    dropBtn.disabled = false;
+    statusBar.textContent = `Stage 2! Choppy Swell & faster crane-stack ${TARGET_CRATES} crates!`;
     updateHud();
 }
 function dropCrate(){
@@ -66,7 +91,7 @@ function computeTargetTilt(){
     for (const c of state.stacked){
         torque += (c.offsetX / halfDeck) * c.weight * 0.24;
     }
-    return torque + Math.sin(state.wavePhase) * SWAY_AMP;
+    return torque + Math.sin(state.wavePhase) * getSwapAmp();
 }
 function checkLanding(crate){
     const spot = evaluteDropAt(crate, crate.x);
@@ -100,6 +125,10 @@ function checkLanding(crate){
     }
     if (state.stacked.length >= TARGET_CRATES){
         playSfx("win");
+        if ((state.stage || 1)< MAX_STAGE){
+            startNextStage();
+            return;
+        }
         endGame(`Shipped! Safely stacked all ${TARGET_CRATES} crates.`);
         return;
     }
@@ -133,6 +162,7 @@ function updateHud(){
 }
 function update(){
     state.wavePhase += 0.03;
+    if (stageVal) stageVal.textContent = `${state.stage || 1}`;
     if (state.shakeTimer >0){
         state.shakeTimer -=1;
         state.shakeMag *=0.86;
@@ -145,7 +175,7 @@ function update(){
         const margin = 120;
         state.craneX += state.craneDir * CRANE_SPEED;
         if (state.craneX > canvas.width - margin){
-            state.craneX = canvas.width - margin;
+            state.craneX += state.craneDir * getCraneSpeed();
             state.craneDir = -1;
         } else if (state.craneX < margin){
             state.craneX = margin;
