@@ -184,7 +184,7 @@ function draw(){
     const previewSpot = !state.gameOver && !state.fallingCrate ? evaluteDropAt(state.currentCrate,state.craneX) : null;
     if (!state.gameOver && !state.fallingCrate){
         const isDangerLine = previewSpot && (previewSpot.willCrush || previewSpot.outOfBounds);
-        ctx.strokeStyle = previewSpot && previewSpot.willCrush ? "rgba(255,92,92,0.55)" : "rgba(240,185,66,0.25)";
+        ctx.strokeStyle = isDangerLine ? "rgba(255,92,92,0.55)" : "rgba(240,185,66,0.25)";
         ctx.setLineDash([5,5]);
         ctx.beginPath();
         ctx.moveTo(state.craneX,66);
@@ -314,6 +314,23 @@ function drawGhostLandingBox(crate){
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(spot.willCrush ? "CRUSH!": "DROP",gx,gy);
+    ctx.restore();
+}
+function drawEdgeMissCue(spot){
+    if (!spot || !spot.outOfBounds) return;
+    const hw = DECK_WIDTH/2;
+    const edgeX = spot.relX >=0 ? hw:-hw;
+    ctx.save();
+    ctx.strokeStyle = "#ff5c5c";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(edgeX,-14);
+    ctx.lineTo(edgeX,16);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255,92,92,0.22)";
+    ctx.beginPath();
+    ctx.arc(edgeX,0,10,0,Math.PI*2);
+    ctx.fill();
     ctx.restore();
 }
 function drawSwellIndicator(){
