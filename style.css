@@ -72,3 +72,6 @@ button:disabled{
 .tilt-bar.danger{
     background: #ff5c5c;
 }
+.header-actions{
+    display: flex; gap: 0.5rem; align-items: center;
+}

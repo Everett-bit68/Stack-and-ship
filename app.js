@@ -13,6 +13,9 @@ const SWAY_AMP = 0.015;
 const MAX_TILT_DEG = 28;
 const GRAVITY = 0.48;
 const tiltBar = document.getElementById("tilt-bar");
+const soundBtn = document.getElementById("sound-btn");
+let audioCtx = null;
+let soundEnabled = localStorage.getItem("stackshipSound") !== "off";
 const CRATE_TYPES = {
     timber:{ id: "timber", label: "Timber", w: 68, h:36, weight: 1.0, color: "#c88a4b", border: "#f2ba7e"},
     iron:{ id: "iron", label: "Iron", w: 62, h: 36, weight: 2.2, color: "#647687", border: "#9fb3c4"},
@@ -55,6 +58,7 @@ function dropCrate(){
     state.currentCrate = state.nextCrate;
     state.nextCrate = pickCrate();
     updateHud();
+    playSfx("drop");
 }
 function computeTargetTilt(){
     const halfDeck = DECK_WIDTH/2;
@@ -68,11 +72,13 @@ function checkLanding(crate){
     const spot = evaluteDropAt(crate, crate.x);
     if (spot.outOfBounds){
         triggerShake(7,16);
+        playSfx("splash");
         endGame("Missed the barge! Dropped cargo into the water.");
         return;
     }
     if (spot.willCrush){
         triggerShake(10,22);
+        playSfx("crush");
         endGame("Shattered! Heavy Iron landed directly on Fragile Glass.");
         return;
     }
@@ -82,14 +88,17 @@ function checkLanding(crate){
         offsetY: spot.supportY
     });
     triggerShake(crate.id === "iron" ? 5.5 : 2.5, crate.id === "iron" ? 12:8);
+    playSfx(crate.id);
     const targetTilt = computeTargetTilt();
     if (Math.abs(targetTilt)*(180/Math.PI)>=MAX_TILT_DEG){
+        playSfx("capsize");
         state.tiltRad = targetTilt;
         triggerShake(11,24);
         endGame(`Capsized! Barge tilt reached ${MAX_TILT_DEG}°.`);
         return;
     }
     if (state.stacked.length >= TARGET_CRATES){
+        playSfx("win");
         endGame(`Shipped! Safely stacked all ${TARGET_CRATES} crates.`);
         return;
     }
@@ -144,6 +153,7 @@ function update(){
         const targetTilt = computeTargetTilt();
         state.tiltRad += (targetTilt - state.tiltRad) * 0.1;
         if (Math.abs(state.tiltRad) *(180/Math.PI)>= MAX_TILT_DEG){
+            playSfx("capsize");
             triggerShake(11,24);
             endGame(`Capsized! River swell pushed tilt past ${MAX_TILT_DEG}°.`);
         }
@@ -363,6 +373,91 @@ function drawSwellIndicator(){
     ctx.fillRect(centerX - 1, barY - 5,2,10);
     ctx.restore();
 }
+function updateSoundBtn(){
+    if (soundBtn){
+        soundBtn.textContent = soundEnabled ? "SOUND : ON" : "SOUND: OFF";
+    }
+}
+function getAudioCtx(){
+    if (!soundEnabled) return null;
+    if (!audioCtx){
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === "suspended"){
+        audioCtx.resume();
+    }
+    return audioCtx;
+}
+function playTone(freq,endFreq, duration, type="sine",gainVal = 0.14, delay =0){
+    const ac = getAudioCtx();
+    if (!ac) return;
+    const t0 =  ac.currentTime + delay;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq,t0);
+    if (endFreq && endFreq !== freq){
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20,endFreq),t0 + duration);
+    }
+    gain.gain.setValueAtTime(0.0001,t0);
+    gain.gain.lienearRampToValueAtTime(gainVal, t0 + duration);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(t0);
+    osc.stop(t0 + duration + 0.02);
+}
+function playNoise(duration, filterFreq, filterType = "bandpass", gainVal = 0.16, delay = 0){
+    const ac = getAudioCtx();
+    if (!ac) return;
+    const t0 = ac.currentTime + delay;
+    const buffersize = Math.floor(ac.sampleRate * duration);
+    const buffer = ac.createBuffer(1, buffersize, ac.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i<buffersize; i++){
+        data[i] = Math.random() * 2-1;
+    }
+    const src = ac.createBufferSource();
+    src.buffer = buffer;
+    const filter = ac.createBiquadFilter();
+    filter.type = filterType;
+    filter.frequency.setValueAtTime(filterFreq,t0);
+    const gain = ac.createGain();
+    gain.gain.setValueAtTime(gainVal,t0);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ac.destination);
+    src.start(t0);
+    src.stop(t0 + duration + 0.02);
+}
+function playSfx(kind){
+    if (!soundEnabled) return;
+    if (kind === "drop"){
+        playTone(340,170,0.11,"triangle",0.09);
+    } else if (kind === "timber"){
+        playTone(165,78,0.14,"triangle",0.18);
+    } else if (kind === "iron"){
+        playTone(190,95,0.18,"sawtooth",0.15);
+        playTone(620,410,0.12,"square",0.08,0.015);
+    } else if (kind === "glass"){
+        playTone(1180,1120,0.16,"sine",0.11);
+        playTone(1760,1680,0.14,"sine",0.07,0.02);
+    } else if (kind === "crush"){
+        playNoise(0.26,2200,"highpass",0.22);
+        playTone(980,260,0.18,"sawtooth",0.12);
+    } else if (kind === "splash"){
+        playNoise(0.32,520,"lowpass",0.24);
+        playTone(150,55,0.22,"sine",0.14);
+    } else if (kind === "capsize"){
+        playTone(180,62,0.42,"sawtooth",0.16);
+    } else if (kind === "win"){
+        playTone(523.25,523.25,0.14,"triangle",0.14,0);
+        playTone(659.25, 659.25, 0.14,"triangle",0.14,0.11);
+        playTone(783.99, 1046.5, 0.28,"triangle",0.16,0.22);
+    }
+}
 function loop(){
     update();
     draw();
@@ -384,5 +479,14 @@ function triggerShake(mag,frames=12){
     state.shakeMag = Math.max(state.shakeMag,mag);
     state.shakeTimer = Math.max(state.shakeTimer,frames);
 }
+if (soundBtn){
+    soundBtn.addEventListener("click",()=>{
+        soundEnabled = !soundEnabled;
+        localStorage.setItem("stackshipSound",soundEnabled ? "on" : "off");
+        updateSoundBtn();
+        if (soundEnabled) playSfx("glass");
+    });
+}
+updateSoundBtn();
 initGame();
 loop();
