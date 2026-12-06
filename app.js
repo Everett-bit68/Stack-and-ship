@@ -53,10 +53,12 @@ function initGame(){
         tiltRad: 0,
         wavePhase: 0,
         gameOver: false,
+        stageClear: false,
         shakeMag: 0,
         shakeTimer:0
     };
     dropBtn.disabled = false;
+    dropBtn.textContent = "DROP CRATE [SPACE]";
     statusBar.textContent = `Stack ${TARGET_CRATES} crates without exceeding ${MAX_TILT_DEG}° tilt.`;
     updateHud();
 }
@@ -70,7 +72,9 @@ function startNextStage(){
     state.stacked = [];
     state.tiltRad = 0;
     state.gameOver = false;
+    state.stageClear = false;
     dropBtn.disabled = false;
+    dropBtn.textContent = "DROP CRATE [SPACE]"; 
     if (state.stage >=3){
         statusBar.textContent = `Stage 3 (final)! Storm swell & rapid crane-stack ${TARGET_CRATES} crates!`;
     } else {
@@ -132,7 +136,11 @@ function checkLanding(crate){
     if (state.stacked.length >= TARGET_CRATES){
         playSfx("win");
         if ((state.stage || 1)< MAX_STAGE){
-            startNextStage();
+            state.stageClear = true;
+            dropBtn.disabled = false;
+            dropBtn.textContent = `START STAGE ${(state.stage || 1) +1} [SPACE]`;
+            statusBar.textContent = `Stage ${state.stage} cleared! Ready for Stage ${(state.stage || 1) + 1}?`;
+            updateHud();
             return;
         }
         endGame(`Shipped! Cleared all ${MAX_STAGE} stages with ${TARGET_CRATES} crates per load.`);
@@ -140,6 +148,13 @@ function checkLanding(crate){
     }
     statusBar.textContent = `Landed ${crate.label} (${state.stacked.length}/${TARGET_CRATES}).`;
     updateHud();
+}
+function handlePrimaryAction(){
+    if (state.stageClear){
+        startNextStage();
+        return;
+    }
+    dropCrate();
 }
 function endGame(message){
     state.gameOver = true;
@@ -177,7 +192,7 @@ function update(){
             state.shakeMag = 0;
         }
     }
-    if (!state.gameOver){
+    if (!state.gameOver && !state.stageClear){
         const margin = 120;
         state.craneX += state.craneDir * getCraneSpeed();
         if (state.craneX > canvas.width - margin){
@@ -519,6 +534,39 @@ function playSfx(kind){
         playTone(659.25, 659.25, 0.14,"triangle",0.14,0.11);
         playTone(783.99, 1046.5, 0.28,"triangle",0.16,0.22);
     }
+}
+function drawStageClearScreen(){
+    if (!state.stageClear) return;
+    const clearedStage = state.stage || 1;
+    const nextStage = clearedStage + 1;
+    const subtitle = nextStage >=3 ? "Storm swell (2.4x) & rapid crane ahead!" : "Choppy swell (1.75x) & faster crane ahead!";
+    ctx.save();
+    ctx.fillStyle = "rgba(10,18,25,0.7)";
+    ctx.fillRect(0,0,canvas.width, canvas.height);
+    const cardW = 420;
+    const cardH = 165;
+    const cardX = (canvas.width - cardW) / 2;
+    const cardY = (canvas.height - cardH) /2;
+    ctx.fillStyle = "#15212b";
+    ctx.strokeStyle = "#f0b942";
+    ctx.lineWidth = 2;
+    ctx.fillRect(cardX,cardY,cardW,cardH);
+    ctx.strokeRect(cardX,cardY,cardW,cardH);
+    ctx.fillStyle = "#f0b942";
+    ctx.font = "bold 22px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`STAGE ${clearedStage} COMPLETE!`, canvas.width/2, cardY + 46);
+    ctx.fillStyle = "#eaf2f8";
+    ctx.font = "14px sans-serif";
+    ctx.fillText(`All ${TARGET_CRATES} crates shipped safely.`, canvas.width / 2, cardY + 82);
+    ctx.fillStyle = "#9fb3c4";
+    ctx.font = "12px sans-serif";
+    ctx.fillText(subtitle, canvas.width / 2, cardY + 110);
+    ctx.fillStyle = "#58b7d4";
+    ctx.font = "bold 12px sans-serif";
+    ctx.fillText(`Click canvas or press SPACE for stage ${nextStage}`, canvas.width/2, cardY + 140);
+    ctx.restore();
 }
 function loop(){
     update();
