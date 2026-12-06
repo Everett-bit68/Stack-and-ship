@@ -18,3 +18,6 @@ Project Files
 - index.html - Game layout, HUD bar, and controls
 - style.css - Styling, tilt gauge, and warning animations
 - app.js - Game loop, physics, stage progression, rendering, and Web Audio synthesis
+
+Gameplay screenshot:
+<img width="1915" height="903" alt="game screenshot" src="https://github.com/user-attachments/assets/35bb5b4e-b302-4227-8999-c5775539c12e" />
