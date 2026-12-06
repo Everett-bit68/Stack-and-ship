@@ -40,6 +40,37 @@ function pickCrate(){
     const id= POOL[Math.floor(Math.random() * POOL.length)];
     return {...CRATE_TYPES[id]};
 }
+function startStage(stageNum = 1){
+    const clampedStage = Math.max(1,Math.min(MAX_STAGE, Number(stageNum) || 1));
+    state = {
+        stage: clampedStage,
+        craneX: canvas.width / 2,
+        craneDir:1,
+        currentCrate: pickCrate(),
+        nextCrate: pickCrate(),
+        fallingCrate: null,
+        stacked: [],
+        bargeX: canvas.width /2,
+        bargeY: canvas.height - 68,
+        tiltRad: 0,
+        wavePhase: state.wavePhase || 0,
+        gameOver: false,
+        stageClear: false,
+        shakeMag: 0,
+        shakeTimer: 0
+    };
+    dropBtn.disabled = false;
+    dropBtn.textContent = "DROP CRATE [SPACE]";
+    if (clampedStage >= 3){
+        statusBar.textContent = `Stage 3(final)! Storm swell & rapid crane-stack ${TARGET_CRATES} crates!`;
+    } else if (clampedStage === 2){
+        statusBar.textContent = `Stage 2! Choppy Swell & faster crane-stack ${TARGET_CRATES} crates!`;
+    } else {
+        statusBar.textContent = `Stack ${TARGET_CRATES} crates without exceeding ${MAX_TILT_DEG}° tilt`;
+    }
+    syncStageButtons();
+    updateHud();
+}
 function initGame(){
     startStage(1);
 }
@@ -144,12 +175,6 @@ function updateHud(){
             tiltBar.classList.add("warn");
         }
     }
-    stageBtns.forEach((btn)=>{
-        btn.addEventListener("click",()=>{
-            const targetStage = Number(btn.dataset.stage);
-            startStage(targetStage);
-        });
-    });
 }
 function update(){
     state.wavePhase += 0.03;
@@ -575,6 +600,12 @@ if (soundBtn){
         if (soundEnabled) playSfx("glass");
     });
 }
+stageBtns.forEach((btn)=>{
+    btn.addEventListener("click",()=>{
+        const targetStage = Number(btn.dataset.stage);
+        startStage(targetStage);
+    });
+});
 updateSoundBtn();
 initGame();
 loop();
