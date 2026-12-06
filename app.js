@@ -247,8 +247,8 @@ function draw(){
     ctx.moveTo(80,26);
     ctx.lineTo(canvas.width - 80,26);
     ctx.stroke();
-    const previewSpot = !state.gameOver && !state.fallingCrate ? evaluteDropAt(state.currentCrate,state.craneX) : null;
-    if (!state.gameOver && !state.fallingCrate){
+    const previewSpot = !state.gameOver && !state.stageClear && !state.fallingCrate ? evaluteDropAt(state.currentCrate,state.craneX) : null;
+    if (!state.gameOver && !state.stageClear && !state.fallingCrate){
         const isDangerLine = previewSpot && (previewSpot.willCrush || previewSpot.outOfBounds);
         ctx.strokeStyle = isDangerLine ? "rgba(255,92,92,0.55)" : "rgba(240,185,66,0.25)";
         ctx.setLineDash([5,5]);
@@ -286,10 +286,10 @@ function draw(){
     for (const c of state.stacked){
         drawCrate(c,c.offsetX, -c.offsetY - c.h /2);
     }
-    if (!state.gameOver && !state.fallingCrate){
+    if (!state.gameOver && !state.stageClear && !state.fallingCrate){
         drawGhostLandingBox(state.currentCrate);
     }
-    if (!state.gameOver && !state.fallingCrate && previewSpot && previewSpot.outOfBounds){
+    if (!state.gameOver && !state.stageClear && !state.fallingCrate && previewSpot && previewSpot.outOfBounds){
         drawEdgeMissCue(previewSpot);
     }
     drawTiltDangerCue();
@@ -320,6 +320,7 @@ function draw(){
     ctx.stroke();
     ctx.restore();
     drawSwellIndicator();
+    drawStageClearScreen();
 }
 function drawCrate(crate,cx,cy){
     ctx.fillStyle = crate.color;
@@ -565,7 +566,7 @@ function drawStageClearScreen(){
     ctx.fillText(subtitle, canvas.width / 2, cardY + 110);
     ctx.fillStyle = "#58b7d4";
     ctx.font = "bold 12px sans-serif";
-    ctx.fillText(`Click canvas or press SPACE for stage ${nextStage}`, canvas.width/2, cardY + 140);
+    ctx.fillText(`Click the screen or press SPACE for stage ${nextStage}`, canvas.width/2, cardY + 140);
     ctx.restore();
 }
 function loop(){
@@ -573,14 +574,14 @@ function loop(){
     draw();
     requestAnimationFrame(loop);
 }
-canvas.addEventListener("click",dropCrate);
-dropBtn.addEventListener("click", dropCrate);
+canvas.addEventListener("click", handlePrimaryAction);
+dropBtn.addEventListener("click", handlePrimaryAction);
 resetBtn.addEventListener("click", initGame);
 document.addEventListener("keydown",(e)=>{
     if (e.repeat) return;
     if (e.code === "Space"){
         e.preventDefault();
-        dropCrate();
+        handlePrimaryAction();
     } else if (e.key.toLowerCase()==="r"){
         initGame();
     }
