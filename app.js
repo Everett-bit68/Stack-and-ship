@@ -16,6 +16,7 @@ const tiltBar = document.getElementById("tilt-bar");
 const soundBtn = document.getElementById("sound-btn");
 const stageVal = document.getElementById("stage-val");
 const MAX_STAGE = 3;
+const stageBtns = document.querySelectorAll(".stage-btn");
 function getCraneSpeed(){
     const stage = state.stage || 1;
     return CRANE_SPEED + (stage - 1) * 0.45;
@@ -40,47 +41,10 @@ function pickCrate(){
     return {...CRATE_TYPES[id]};
 }
 function initGame(){
-    state = {
-        stage :1,
-        craneX: canvas.width / 2,
-        craneDir: 1,
-        currentCrate: pickCrate(),
-        nextCrate: pickCrate(),
-        fallingCrate: null,
-        stacked: [],
-        bargeX: canvas.width / 2,
-        bargeY: canvas.height - 68,
-        tiltRad: 0,
-        wavePhase: 0,
-        gameOver: false,
-        stageClear: false,
-        shakeMag: 0,
-        shakeTimer:0
-    };
-    dropBtn.disabled = false;
-    dropBtn.textContent = "DROP CRATE [SPACE]";
-    statusBar.textContent = `Stack ${TARGET_CRATES} crates without exceeding ${MAX_TILT_DEG}° tilt.`;
-    updateHud();
+    startStage(1);
 }
 function startNextStage(){
-    state.stage = (state.stage || 1) + 1;
-    state.craneX = canvas.width / 2;
-    state.craneDir = 1;
-    state.currentCrate = pickCrate();
-    state.nextCrate = pickCrate();
-    state.fallingCrate = null;
-    state.stacked = [];
-    state.tiltRad = 0;
-    state.gameOver = false;
-    state.stageClear = false;
-    dropBtn.disabled = false;
-    dropBtn.textContent = "DROP CRATE [SPACE]"; 
-    if (state.stage >=3){
-        statusBar.textContent = `Stage 3 (final)! Storm swell & rapid crane-stack ${TARGET_CRATES} crates!`;
-    } else {
-        statusBar.textContent = `Stage 2! Choppy Swell & faster crane-stack ${TARGET_CRATES} crates!`;
-    }
-    updateHud();
+    startStage((state.stage || 1) +1);   
 }
 function dropCrate(){
     if (state.gameOver || state.fallingCrate) return;
@@ -180,6 +144,12 @@ function updateHud(){
             tiltBar.classList.add("warn");
         }
     }
+    stageBtns.forEach((btn)=>{
+        btn.addEventListener("click",()=>{
+            const targetStage = Number(btn.dataset.stage);
+            startStage(targetStage);
+        });
+    });
 }
 function update(){
     state.wavePhase += 0.03;
@@ -568,6 +538,13 @@ function drawStageClearScreen(){
     ctx.font = "bold 12px sans-serif";
     ctx.fillText(`Click the screen or press SPACE for stage ${nextStage}`, canvas.width/2, cardY + 140);
     ctx.restore();
+}
+function syncStageButtons(){
+    const current = state.stage || 1;
+    stageBtns.forEach((btn)=>{
+        const btnStage = Number(btn.dataset.stage);
+        btn.classList.toggle("active",btnStage === current);
+    });
 }
 function loop(){
     update();

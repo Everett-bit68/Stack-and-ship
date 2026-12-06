@@ -75,6 +75,15 @@ button:disabled{
 .header-actions{
     display: flex; gap: 0.5rem; align-items: center;
 }
+.stage-selector{
+    display: flex; gap: 0.25rem; align-items: center;
+}
+.stage-btn{
+    padding: 0.45rem 0.65rem; font-size: 0.8rem;
+}
+.stage-btn.active{
+    background: #f0b942; color: #13110b; border-color: #ffd36e;
+}
 @keyframes dangerPulse{
     0%,100%{
         opacity: 1;
